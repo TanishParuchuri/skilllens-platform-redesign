@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { emailOutbox } from '@/db/schema'
-import { env } from '@/server/env'
+import { env, testInboxEnabled } from '@/server/env'
 
 type Message = { to: string; subject: string; html: string; text: string }
 type Transport = { name: string; send(m: Message): Promise<{ id?: string }> }
@@ -50,8 +50,9 @@ let transport: Transport | undefined
  */
 export async function sendEmail(input: Message & { template: string; userId?: string | null; secrets?: string[] }) {
   transport ??= transports[env.EMAIL_PROVIDER]()
-  // Codes and links are delivered but never kept in the outbox copy.
-  const redact = (s: string) => (input.secrets ?? []).reduce((acc, secret) => acc.split(secret).join('[redacted]'), s)
+  // Codes and links are delivered but never kept in the outbox copy — except in a test environment
+  // with no email provider, where the outbox *is* the delivery and is shown at /test-inbox.
+  const redact = (s: string) => testInboxEnabled ? s : (input.secrets ?? []).reduce((acc, secret) => acc.split(secret).join('[redacted]'), s)
   const [row] = await db.insert(emailOutbox).values({
     userId: input.userId ?? null,
     toEmail: input.to,

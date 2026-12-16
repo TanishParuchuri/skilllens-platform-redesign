@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ease, Reveal, SplitLines, Magnetic, Marquee } from '../components/motion'
@@ -163,7 +163,27 @@ export function About() {
 }
 
 /* ================= AUTH ================= */
-export function Auth({ mode }) {
+// Set at build time (GitHub repo variable PLATFORM_URL → VITE_PLATFORM_URL) once the app is deployed.
+const PLATFORM_URL = (import.meta.env.VITE_PLATFORM_URL || '').replace(/\/+$/, '')
+
+/** With a deployed platform, Log in / Get started go to the real app; otherwise show the preview form. */
+export function Auth(props) {
+  return PLATFORM_URL ? <ToPlatform signup={props.mode === 'signup'} /> : <AuthPreview {...props} />
+}
+
+function ToPlatform({ signup }) {
+  const href = `${PLATFORM_URL}/${signup ? 'register' : 'login'}`
+  useEffect(() => { window.location.replace(href) }, [href])
+  return (
+    <section className="p-hero">
+      <div className="wrap" style={{ position: 'relative', paddingTop: 40 }}>
+        <p className="muted">Taking you to SkillLens… <a className="link-u" style={{ color: 'var(--blue-2)' }} href={href}>Continue</a></p>
+      </div>
+    </section>
+  )
+}
+
+function AuthPreview({ mode }) {
   const signup = mode === 'signup'
   const nav = useNavigate()
   const [role, setRole] = useState('Student')

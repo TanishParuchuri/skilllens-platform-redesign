@@ -13,7 +13,8 @@ const one = async <T>(p: Promise<T[]>) => (await p)[0]
 
 async function seedAdmin(tx: Tx) {
   const email = process.env.SEED_ADMIN_EMAIL?.toLowerCase()
-  const password = process.env.SEED_ADMIN_PASSWORD
+  // On a test deployment (APP_STAGE=staging) the platform administrator shares the demo password.
+  const password = process.env.SEED_ADMIN_PASSWORD || (process.env.APP_STAGE === 'staging' ? process.env.DEMO_PASSWORD : undefined)
   if (!email || !password) throw new Error('Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD to seed the first administrator.')
   let admin = await one(tx.select().from(s.users).where(sql`lower(${s.users.email}) = ${email}`))
   if (!admin) {

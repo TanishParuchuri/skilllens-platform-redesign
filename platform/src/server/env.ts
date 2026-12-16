@@ -4,7 +4,10 @@ import { z } from 'zod'
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.string().url(),
-  APP_URL: z.string().url().default('http://localhost:3000'),
+  /** `staging` marks a public test deployment: dev shortcuts allowed, a banner on every page, a test inbox. */
+  APP_STAGE: z.enum(['production', 'staging']).default('production'),
+  // Render sets RENDER_EXTERNAL_URL, so a Render deploy needs no APP_URL of its own.
+  APP_URL: z.string().url().default(process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000'),
   CAPTCHA_PROVIDER: z.enum(['turnstile', 'disabled']).default('turnstile'),
   TURNSTILE_SITE_KEY: z.string().optional(),
   TURNSTILE_SECRET_KEY: z.string().optional(),
@@ -29,8 +32,10 @@ const env = parsed.data
 
 // Checked when the server runs, not while `next build` collects pages.
 const building = process.env.NEXT_PHASE === 'phase-production-build'
-if (env.NODE_ENV === 'production' && !building) {
-  // Refuse to boot with development shortcuts in production.
+const staging = env.APP_STAGE === 'staging'
+if (env.NODE_ENV === 'production' && !building && !staging) {
+  // Refuse to boot with development shortcuts in production. A test deployment must say so
+  // explicitly with APP_STAGE=staging, which also labels every page as a test environment.
   if (env.CAPTCHA_PROVIDER !== 'turnstile' || !env.TURNSTILE_SECRET_KEY) throw new Error('Turnstile must be configured in production')
   if (env.TURNSTILE_SECRET_KEY.startsWith('1x0000') || env.TURNSTILE_SECRET_KEY.startsWith('2x0000')) {
     throw new Error('Cloudflare Turnstile test keys cannot be used in production')
@@ -44,3 +49,11 @@ if (env.CAPTCHA_PROVIDER === 'turnstile' && !env.TURNSTILE_SECRET_KEY) throw new
 
 export { env }
 export const isProd = env.NODE_ENV === 'production'
+export const isStaging = staging
+/** Development, tests or an explicit staging deployment — never a real production site. */
+export const isTestMode = !isProd || isStaging
+/**
+ * Emails are not delivered; they are kept whole in the outbox and readable at /test-inbox.
+ * Off under the automated test suite, which checks that real outbox copies stay redacted.
+ */
+export const testInboxEnabled = isTestMode && env.EMAIL_PROVIDER === 'log' && env.NODE_ENV !== 'test'

@@ -94,7 +94,7 @@ export async function SubmissionsPage({ p, id }: { p: Portal; id: string }) {
   const done = d.rows.filter(r => ['submitted', 'graded', 'expired'].includes(r.status))
   return (
     <>
-      <PageHeader eyebrow={a.title} title="Submissions" description={`${done.length} of ${d.rows.length} students submitted · ${d.rows.filter(r => r.status === 'submitted').length} need marking`}
+      <PageHeader eyebrow={a.title} title="Submissions" description={`${done.length} of ${d.rows.length} students submitted · ${d.rows.filter(r => r.status === 'submitted').length} to mark`}
         actions={<>
           <Link href={`${p.base}/assessments/${id}`} className="btn btn-ghost btn-sm">Back to assessment</Link>
           {has(p.access, 'export_reports') && <a href={`/api/reports/export?kind=submissions&inst=${p.institution.id}&id=${id}`} className="btn btn-ghost btn-sm"><Download className="size-4" />Export CSV</a>}

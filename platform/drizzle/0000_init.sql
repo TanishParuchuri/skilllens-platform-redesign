@@ -1,3 +1,5 @@
+-- pg_trgm backs the question search index below (it is also asserted in 0001).
+CREATE EXTENSION IF NOT EXISTS pg_trgm;--> statement-breakpoint
 CREATE TYPE "public"."access_tier" AS ENUM('free', 'plus', 'pro');--> statement-breakpoint
 CREATE TYPE "public"."content_status" AS ENUM('draft', 'in_review', 'approved', 'published', 'archived');--> statement-breakpoint
 CREATE TYPE "public"."license_status" AS ENUM('original', 'licensed', 'public_domain', 'institution_owned', 'pending_review');--> statement-breakpoint

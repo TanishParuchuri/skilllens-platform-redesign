@@ -43,7 +43,13 @@ npm run db:seed
 npm run dev
 ```
 
-With `EMAIL_PROVIDER=log`, verification codes are printed in the terminal running `npm run dev`.
+With `EMAIL_PROVIDER=log`, emails are not sent: open http://localhost:3000/test-inbox to read verification codes and invitation links (they are also printed in the terminal).
+
+5. Optional: add a demo school with ready-made accounts (`admin@demo.test`, `teacher@demo.test`, `student@demo.test`, `student2@demo.test`) that all use the password in `DEMO_PASSWORD`. It refuses to run on a production deployment.
+
+```bash
+DEMO_PASSWORD='choose-a-password' npm run db:seed:demo
+```
 
 ## Checks
 

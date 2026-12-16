@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { TestBanner } from '@/components/test-banner'
 
 export const metadata: Metadata = {
   title: { default: 'SkillLens — Practice, progress and career intelligence', template: '%s · SkillLens' },
@@ -11,7 +12,7 @@ export const viewport: Viewport = { themeColor: '#070b18', width: 'device-width'
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en-IN">
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh"><TestBanner />{children}</body>
     </html>
   )
 }

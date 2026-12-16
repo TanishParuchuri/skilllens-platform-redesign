@@ -23,6 +23,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Repo variable (Settings → Secrets and variables → Actions → Variables). When set, Log in and
+          # Get started open the deployed platform; when empty, the site keeps its preview forms.
+          VITE_PLATFORM_URL: ${{ vars.PLATFORM_URL }}
       - name: Publish dist to gh-pages branch
         run: |
           cd dist

@@ -44,7 +44,7 @@ export async function DashboardPage({ p, welcome }: { p: Portal; welcome?: boole
               <ProgressRing value={(d.participation ?? 0) / 100} size={84} label={`Participation ${pctText(d.participation)}`} />
               <div><p className="kpi">{pctText(d.participation)}</p><p className="text-[13px] text-muted">{d.participationDetail.submitted} of {d.participationDetail.expected} assigned submissions, closed assessments</p></div>
             </div>
-            {d.pendingMarking > 0 && <Link href={b === '/teach' ? '/teach/marking' : `${b}/assessments`} className="mt-5 flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3 text-[14px] text-[#8a5a00]"><span><b>{d.pendingMarking}</b> submission{d.pendingMarking === 1 ? '' : 's'} need marking</span><ArrowRight className="size-4" /></Link>}
+            {d.pendingMarking > 0 && <Link href={b === '/teach' ? '/teach/marking' : `${b}/assessments`} className="mt-5 flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3 text-[14px] text-[#8a5a00]"><span><b>{d.pendingMarking}</b> {d.pendingMarking === 1 ? 'submission needs' : 'submissions need'} marking</span><ArrowRight className="size-4" /></Link>}
           </Panel>
         </section>
 

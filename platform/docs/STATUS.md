@@ -57,6 +57,12 @@ Last updated with the Phase 5 (school and teacher portals) release. ✅ done and
 - Institution profile settings (name, logo, address) can't be edited from the portal yet.
 - Reports cover the school's own assessments only. Students' personal practice stays private by design.
 
+## Test deployment
+
+- `render.yaml` deploys the platform and a database to Render's free plan as a labelled test site (`APP_STAGE=staging`): no CAPTCHA, emails shown at `/test-inbox`, demo school from `npm run db:seed:demo`.
+- Rehearsed here from an empty database with Render's exact start command, no `.env` file and only `RENDER_EXTERNAL_URL` set: migrations, both seeds, a browser run (register through the test inbox, log in as each demo account, teacher sees the submitted script, no browser errors), and a restart (seeds are idempotent). Not yet run on Render itself.
+- Fixed while doing this: migration `0000` built the question-search index before `pg_trgm` existed, so a brand-new database could not be migrated. `npm run db:migrate` now uses a small script (`scripts/migrate.ts`) that prints the failing statement.
+
 ## Known gaps in what is built
 
 - File uploads need `STORAGE_PROVIDER` set to `local` or `s3`; with `none`, questions that need an image or audio can be drafted but not published.
