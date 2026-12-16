@@ -23,7 +23,7 @@ The button reads [`render.yaml`](render.yaml) and creates the app and its Postgr
 | `student2@demo.test` | Student who already submitted (sees results after the teacher releases them) |
 | `platform@demo.test` | SkillLens platform admin: curriculum and question bank |
 
-All of them use one password: on Render, open the `skilllens` service → **Environment** → `DEMO_PASSWORD`.
+All of them use one password, `DEMO_PASSWORD`. On Render, open the `skilllens` service → **Environment** and click the eye icon next to `DEMO_PASSWORD` to see it. Easier: edit it to a password you choose and save; Render restarts the app and every demo account (unlocked, if too many wrong tries locked it) then uses the new password.
 
 To make the marketing site's **Log in** and **Get started** buttons open the platform, add a repository variable `PLATFORM_URL` set to the Render URL (GitHub → Settings → Secrets and variables → Actions → Variables), then re-run the "Deploy to GitHub Pages" workflow.
 

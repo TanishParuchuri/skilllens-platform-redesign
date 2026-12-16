@@ -13,7 +13,7 @@ import './seed-demo-guard'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { asSystem, pool } from './index'
 import * as s from './schema'
-import { hashPassword } from '../server/security/password'
+import { hashPassword, verifyPassword } from '../server/security/password'
 import { createInstitution } from '../server/onboarding/organisations'
 import { chooseBoard, completeOnboarding, saveAcademicProfile, savePreferences } from '../server/onboarding/service'
 import { acceptInvitation, inviteMember } from '../server/school/people'
@@ -65,6 +65,25 @@ async function onboardStudent(userId: string, ib: { boardId: string; qualificati
   await completeOnboarding(userId)
 }
 
+/**
+ * Keep every demo account (including the platform admin at demo.test) on the CURRENT DEMO_PASSWORD
+ * and unlocked, so changing DEMO_PASSWORD on the host and restarting is all it takes to get in.
+ * Hashes are only rewritten when they don't match, so restarts don't sign anyone out.
+ */
+async function syncDemoLogins(password: string) {
+  const demo = await asSystem(tx => tx.select().from(s.users).where(sql`lower(${s.users.email}) like ${`%@${DEMO_DOMAIN}`}`))
+  let changed = 0
+  for (const u of demo) {
+    const matches = Boolean(u.passwordHash) && await verifyPassword(u.passwordHash!, password)
+    const reset = matches ? {} : { passwordHash: await hashPassword(password), passwordChangedAt: new Date() }
+    await asSystem(tx => tx.update(s.users).set({ failedLoginCount: 0, lockedUntil: null, ...reset }).where(eq(s.users.id, u.id)))
+    if (!matches) changed++
+  }
+  if (changed) console.log(`  set ${changed} demo account password${changed === 1 ? '' : 's'} to the current DEMO_PASSWORD`)
+  const missing = Object.values(ACCOUNTS).filter(a => !demo.some(u => u.email.toLowerCase() === a.email))
+  if (missing.length) console.warn(`  warning: demo accounts missing: ${missing.map(a => a.email).join(', ')}`)
+}
+
 function printLogins(password: 'from DEMO_PASSWORD' | string) {
   console.log('\nDemo logins (password: %s):', password)
   console.log(`  School administrator  ${ACCOUNTS.admin.email}`)
@@ -77,12 +96,13 @@ async function main() {
   if (process.env.NODE_ENV === 'production' && process.env.APP_STAGE !== 'staging') {
     throw new Error('Refusing to create demo accounts on a production deployment. Set APP_STAGE=staging for a test deployment.')
   }
-  const password = process.env.DEMO_PASSWORD
+  const password = process.env.DEMO_PASSWORD?.trim()
   if (!password || password.length < 10) throw new Error('Set DEMO_PASSWORD (at least 10 characters) for the demo accounts.')
 
   const existing = await asSystem(tx => one(tx.select().from(s.users).where(sql`lower(${s.users.email}) = ${ACCOUNTS.admin.email}`)))
   if (existing) {
     console.log('Demo school already exists.')
+    await syncDemoLogins(password)
     printLogins('from DEMO_PASSWORD')
     return
   }
