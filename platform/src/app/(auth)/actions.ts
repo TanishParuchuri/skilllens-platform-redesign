@@ -1,4 +1,5 @@
 'use server'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import {
   login, registerAccount, requestPasswordReset, resendVerification, resetPassword, verifyEmailByOtp, verifyEmailByToken,
@@ -21,6 +22,9 @@ export async function registerAction(_: ActionResult | null, fd: FormData): Prom
       captchaToken: str(fd, 'captchaToken') || null,
     }, meta)
     await setSessionCookie(r.session.token, r.session.expiresAt)
+    // Remember an invitation link so we can bring the user back to it after verification.
+    const invite = str(fd, 'invite')
+    if (invite && invite.length < 200) (await cookies()).set('sl_invite', invite, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 86_400 })
   })
   if (res.ok) redirect('/verify-email')
   return res
@@ -32,14 +36,14 @@ export async function verifyOtpAction(_: ActionResult | null, fd: FormData): Pro
     const user = await requireUser({ verified: false })
     await verifyEmailByOtp(user.id, str(fd, 'otp').replace(/\s/g, ''), meta)
   })
-  if (res.ok) redirect('/onboarding')
+  if (res.ok) redirect(await afterVerify())
   return res
 }
 
 export async function verifyTokenAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const meta = await requestMeta()
   const res = await toResult(() => verifyEmailByToken(str(fd, 'token'), meta).then(() => undefined))
-  if (res.ok) redirect((await getCurrentUser()) ? '/onboarding' : '/login?verified=1')
+  if (res.ok) redirect((await getCurrentUser()) ? await afterVerify() : '/login?verified=1')
   return res
 }
 
@@ -89,4 +93,9 @@ export async function resetAction(_: ActionResult | null, fd: FormData): Promise
 export async function continueTarget() {
   const user = await getCurrentUser()
   return user ? homeFor(user) : '/login'
+}
+
+async function afterVerify() {
+  const invite = (await cookies()).get('sl_invite')?.value
+  return invite ? `/invite/${encodeURIComponent(invite)}` : '/onboarding'
 }

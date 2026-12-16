@@ -14,6 +14,8 @@ import { addToClass, createClass, getClass, listClasses, saveDepartment } from '
 import { acceptInvitation, directory, importStudents, inviteMember, revokeInvitation, setMemberActive, updateMember } from '@/server/school/people'
 import { assessmentComparison, assessmentItemAnalysis, classReport, exportReport, schoolDashboard, studentReport } from '@/server/school/reports'
 import { myAssessments, startAssessment, toggleFlag } from '@/server/school/student-assessments'
+import { readMedia, uploadMedia } from '@/server/storage/media'
+import { addToCollection, listCollections, saveCollection } from '@/server/school/collections'
 import { actorFor, globalBankWithQuestions, makeAdmin, makeCurriculum, mcq, publish, registerUser, uniq } from './helpers'
 
 async function verified(type: 'student' | 'teacher' | 'institution', email = `${uniq('p')}@example.com`) {
@@ -277,5 +279,40 @@ describe('tenant isolation between schools', () => {
     }
     const memberships = await withContext(ctxB, tx => tx.execute(sql`select count(*)::int as n from institution_memberships where institution_id = ${A.inst.id}`))
     expect(memberships.rows[0].n).toBe(0)
+  })
+})
+
+describe('media', () => {
+  it('stores school files privately: members can read them, other schools cannot', async () => {
+    const A = await school()
+    const B = await school('Other School')
+    const png = new File([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])], 'diagram.png', { type: 'image/png' })
+    const up = await uploadMedia(A.teacher, A.inst.id, png)
+    expect(up).toMatchObject({ kind: 'image', mimeType: 'image/png' })
+    expect((await readMedia(A.student.id, up.id))?.body.length).toBe(11)
+    expect(await readMedia(B.admin.id, up.id)).toBeNull()
+    await expect(uploadMedia(A.student, A.inst.id, png)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    const fake = new File(['<script>alert(1)</script>'], 'x.png', { type: 'image/png' })
+    await expect(uploadMedia(A.teacher, A.inst.id, fake)).rejects.toMatchObject({ code: 'VALIDATION' })
+  })
+})
+
+describe('question collections', () => {
+  it('keeps private collections to their owner and shares institution collections with staff', async () => {
+    const t = await assessmentSetup()
+    const [t2u] = await Promise.all([verified('teacher', `${uniq('t3')}@example.com`)])
+    const inv = await inviteMember(t.admin, t.inst.id, { email: t2u.email, role: 'teacher' })
+    await acceptInvitation(inv._token, t2u.id)
+    const colleague = await actorFor(t2u.id)
+    const priv = await saveCollection(t.teacher, t.inst.id, { name: 'My private set' })
+    const shared = await saveCollection(t.teacher, t.inst.id, { name: 'Department set', visibility: 'institution' })
+    await addToCollection(t.teacher, t.inst.id, shared.id, [t.mine.id, t.globalIds[0]])
+    const seen = (await listCollections(colleague, t.inst.id)).map(c => c.id)
+    expect(seen).toContain(shared.id)
+    expect(seen).not.toContain(priv.id)
+    await expect(addToCollection(colleague, t.inst.id, shared.id, [t.essay.id])).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    // A colleague can build an assessment straight from the shared collection.
+    const picked = await pickQuestions(colleague, t.inst.id, { source: 'collection', collectionId: shared.id })
+    expect(picked.rows.map(r => r.id).sort()).toEqual([t.mine.id, t.globalIds[0]].sort())
   })
 })

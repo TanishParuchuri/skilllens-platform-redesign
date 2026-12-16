@@ -56,3 +56,13 @@ describe('marking engine', () => {
     expect(JSON.stringify(v)).not.toMatch(/isCorrect|feedback|Yes/)
   })
 })
+
+describe('media uploads', () => {
+  it('identifies files by their real signature, not by name', async () => {
+    const { sniff } = await import('@/server/storage/media')
+    expect(sniff(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]))?.mime).toBe('image/png')
+    expect(sniff(Buffer.from('%PDF-1.7 ...'))?.mime).toBe('application/pdf')
+    expect(sniff(Buffer.from('<svg onload="alert(1)"></svg>'))).toBeNull()
+    expect(sniff(Buffer.from('<html><script>x</script></html>'))).toBeNull()
+  })
+})

@@ -7,6 +7,7 @@ import { allowedTransitions, getQuestionForEditor } from '@/server/questions/ser
 import type { QuestionType } from '@/lib/question-types'
 import { editorLookups } from '../editor-data'
 import { QuestionEditor } from '../question-editor'
+import { storageEnabled } from '@/server/storage'
 
 export const metadata: Metadata = { title: 'Edit question' }
 
@@ -28,7 +29,7 @@ export default async function EditQuestionPage({ params, searchParams }: PagePro
       <PageHeader eyebrow={ed.bank.name} title={version.title} />
       <QuestionEditor
         key={`${version.id}`}
-        mode="edit" questionId={q.id} publicId={q.publicId} status={q.status} banks={banks} subjects={subjects} notice={notice}
+        storageEnabled={storageEnabled()} mode="edit" questionId={q.id} publicId={q.publicId} status={q.status} banks={banks} subjects={subjects} notice={notice}
         viewingVersion={version.versionNo} latestVersion={q.latestVersionNo} publishedVersionNo={publishedNo}
         transitions={allowedTransitions(actor, q)}
         versions={ed.versions.map(x => ({ versionNo: x.versionNo, changeNote: x.changeNote, createdAt: x.createdAt.toISOString(), createdBy: x.createdBy }))}
@@ -43,7 +44,7 @@ export default async function EditQuestionPage({ params, searchParams }: PagePro
             title: version.title, body: version.body, stimulus: version.stimulus ?? '',
             options: options.map(o => ({ label: o.label, content: o.content, isCorrect: o.isCorrect, matchKey: o.matchKey, feedback: o.feedback })),
             correctAnswer: version.correctAnswer, answerConfig: version.answerConfig, markScheme: version.markScheme ?? '', workedSolution: version.workedSolution ?? '',
-            explanation: version.explanation ?? '', hints: version.hints, changeNote: '',
+            explanation: version.explanation ?? '', hints: version.hints, changeNote: '', assets: version.assets,
           },
         }}
       />

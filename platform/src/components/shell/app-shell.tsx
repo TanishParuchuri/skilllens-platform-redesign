@@ -4,7 +4,7 @@ import { Logo } from '@/components/ui'
 import { logoutAction } from '@/app/(auth)/actions'
 import { NavLinks, type NavItem } from './nav-links'
 
-export function AppShell({ nav, user, badge, children }: { nav: NavItem[]; user: { fullName: string; email: string }; badge?: string; children: ReactNode }) {
+export function AppShell({ nav, user, badge, top, children }: { nav: NavItem[]; user: { fullName: string; email: string }; badge?: string; top?: ReactNode; children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="sticky top-0 z-30 flex h-auto flex-col bg-ink text-white lg:h-dvh">
@@ -12,6 +12,7 @@ export function AppShell({ nav, user, badge, children }: { nav: NavItem[]; user:
           <Link href="/"><Logo dark size={26} /></Link>
           {badge && <span className="chip bg-white/10 text-white/80">{badge}</span>}
         </div>
+        {top}
         <NavLinks items={nav} />
         <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
           <p className="truncate text-[14px] font-medium">{user.fullName}</p>

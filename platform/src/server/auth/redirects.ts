@@ -6,8 +6,11 @@ export function homeFor(user: Pick<CurrentUser, 'emailVerified' | 'onboardingCom
   if (user.roles.length) return '/admin'
   if (!user.onboardingCompleted) return '/onboarding'
   if (user.userType === 'student') return '/app'
-  if (user.memberships.some(m => m.role !== 'student')) return '/school'
-  return '/onboarding'
+  if (user.memberships.some(m => m.status === 'active' && (m.role === 'institution_admin' || m.role === 'department_head'))) return '/school'
+  if (user.memberships.some(m => m.status === 'active' && m.role === 'teacher')) return '/teach'
+  if (user.userType === 'recruiter') return '/recruit'
+  // Staff account without an institution yet: wait for (or accept) an invitation.
+  return '/pending'
 }
 
 /** Only allow same-site relative redirects (no //evil.com, no schemes). */

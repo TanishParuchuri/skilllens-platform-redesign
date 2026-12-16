@@ -24,7 +24,7 @@ const RULES: [RegExp | ((p: string) => boolean), string][] = [
 ]
 const passes = (rule: RegExp | ((p: string) => boolean), p: string) => (typeof rule === 'function' ? rule(p) : rule.test(p))
 
-export function RegisterForm({ siteKey, initialType }: { siteKey: string | null; initialType: UserType | null }) {
+export function RegisterForm({ siteKey, initialType, email = '', invite = '' }: { siteKey: string | null; initialType: UserType | null; email?: string; invite?: string }) {
   const [type, setType] = useState<UserType | null>(initialType)
   const [state, action, pending] = useActionState(registerAction, null)
   const [pw, setPw] = useState('')
@@ -53,6 +53,8 @@ export function RegisterForm({ siteKey, initialType }: { siteKey: string | null;
         ) : (
           <motion.form key="form" action={action} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-8" noValidate>
             <input type="hidden" name="userType" value={type} />
+            {invite && <input type="hidden" name="invite" value={invite} />}
+            {invite && <div className="mb-4"><Alert tone="info">You’re joining through an invitation. Use the invited email address.</Alert></div>}
             <div className="mb-5 flex items-center justify-between rounded-xl bg-white px-4 py-3 text-[14px] border border-line">
               <span>Joining as <b className="font-semibold">{TYPES.find(t => t.value === type)?.title}</b></span>
               <button type="button" onClick={() => setType(null)} className="font-medium text-blue hover:underline">Change</button>
@@ -63,7 +65,7 @@ export function RegisterForm({ siteKey, initialType }: { siteKey: string | null;
               <input id="fullName" name="fullName" className="input" autoComplete="name" required aria-invalid={!!errors?.fullName} />
             </Field>
             <Field label={type === 'student' ? 'Email' : 'Work email'} name="email" errors={errors}>
-              <input id="email" name="email" type="email" className="input" autoComplete="email" required aria-invalid={!!errors?.email} />
+              <input id="email" name="email" type="email" className="input" autoComplete="email" required defaultValue={email} aria-invalid={!!errors?.email} />
             </Field>
             <Field label="Mobile number" name="phone" errors={errors} hint="Include the country code, e.g. +91 98765 43210.">
               <input id="phone" name="phone" type="tel" className="input" autoComplete="tel" required aria-invalid={!!errors?.phone} />

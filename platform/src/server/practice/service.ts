@@ -185,7 +185,9 @@ export async function getAttempt(st: Student, attemptId: string) {
     const asm = await assessmentFor(tx, a)
     // Assessments reveal results only when their release rule allows; practice as before.
     const revealAll = asm ? asm.released : closed
-    const questions = await Promise.all(items.map(async ({ aq, q }) => {
+    // Sequential on purpose: queries inside one transaction share a single connection.
+    const questions = []
+    for (const { aq, q } of items) questions.push(await (async () => {
       const { v, options, def } = await definitionFor(tx, aq.versionId, q.type as QuestionType)
       const r = responses.find(x => x.questionId === q.id)
       const showSolution = revealAll || (a.mode === 'practice' && Boolean(r))
@@ -205,7 +207,7 @@ export async function getAttempt(st: Student, attemptId: string) {
         bookmarked: bookmarks.some(b => b.questionId === q.id && b.kind === 'bookmark'),
         revisit: bookmarks.some(b => b.questionId === q.id && b.kind === 'revisit'),
       }
-    }))
+    })())
     return {
       attempt: {
         id: a.id, mode: a.mode, status: a.status, startedAt: a.startedAt, deadline: dl,

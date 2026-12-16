@@ -12,5 +12,7 @@ export default async function RegisterPage({ searchParams }: PageProps<'/registe
   if (user) redirect(homeFor(user))
   const sp = await searchParams
   const type = typeof sp.type === 'string' && ['student', 'teacher', 'institution', 'recruiter'].includes(sp.type) ? sp.type : null
-  return <RegisterForm siteKey={captchaSiteKey()} initialType={type as never} />
+  const email = typeof sp.email === 'string' ? sp.email.slice(0, 254) : ''
+  const invite = typeof sp.invite === 'string' ? sp.invite.slice(0, 200) : ''
+  return <RegisterForm siteKey={captchaSiteKey()} initialType={type as never} email={email} invite={invite} />
 }

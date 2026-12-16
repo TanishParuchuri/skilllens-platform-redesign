@@ -74,3 +74,23 @@ export function ProgressRing({ value, size = 64, label }: { value: number; size?
     </svg>
   )
 }
+
+/** Single-series column chart (e.g. weekly average). Values in text colour; hover for detail. */
+export function ColumnChart({ rows, max = 100, format = v => `${v}%`, empty = 'No data yet.', height = 150 }: {
+  rows: { label: string; value: number | null; detail?: string }[]; max?: number; format?: (v: number) => string; empty?: string; height?: number
+}) {
+  if (!rows.some(r => r.value !== null)) return <p className="text-[14px] text-muted-2">{empty}</p>
+  return (
+    <figure>
+      <div className="flex items-end gap-2" style={{ height }} role="img" aria-label={rows.map(r => `${r.label}: ${r.value === null ? 'no data' : format(r.value)}`).join('; ')}>
+        {rows.map(r => (
+          <div key={r.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${r.label}: ${r.value === null ? 'no data' : format(r.value)}${r.detail ? ` (${r.detail})` : ''}`}>
+            {r.value !== null && <span className="font-display text-[12px] font-semibold tabular-nums">{format(r.value)}</span>}
+            <div className="w-full max-w-[44px] rounded-t-[4px] bg-blue" style={{ height: `${r.value === null ? 0 : Math.max(2, (r.value / max) * 100)}%` }} />
+          </div>
+        ))}
+      </div>
+      <figcaption className="mt-2 flex gap-2 text-[11.5px] text-muted-2">{rows.map(r => <span key={r.label} className="min-w-0 flex-1 truncate text-center">{r.label}</span>)}</figcaption>
+    </figure>
+  )
+}

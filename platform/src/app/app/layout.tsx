@@ -9,6 +9,7 @@ export default async function StudentLayout({ children }: LayoutProps<'/app'>) {
     <AppShell user={user} nav={[
       { href: '/app', label: 'Dashboard', icon: 'dashboard', exact: true },
       { href: '/app/practice', label: 'Practice', icon: 'practice' },
+      { href: '/app/assessments', label: 'Assessments', icon: 'assessments' },
       { href: '/app/progress', label: 'Progress', icon: 'progress' },
     ]}>
       {children}

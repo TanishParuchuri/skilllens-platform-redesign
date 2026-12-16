@@ -20,6 +20,7 @@ See `.env.example`. In production:
 | `CAPTCHA_PROVIDER` | Must be `turnstile` |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Real keys from the Cloudflare dashboard (test keys are rejected at startup) |
 | `EMAIL_PROVIDER` | `smtp` or `resend` (`log` is rejected at startup) |
+| `STORAGE_PROVIDER` | `s3` with `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (and `S3_ENDPOINT` for R2). Keep the bucket private: files are served only through `/api/media/[id]` |
 | `SMTP_URL` or `RESEND_API_KEY` | Credentials for the chosen provider; configure SPF, DKIM and DMARC for `EMAIL_FROM`'s domain |
 
 The server refuses to start if any of these are missing or still set to development values.

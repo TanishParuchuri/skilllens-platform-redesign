@@ -288,14 +288,13 @@ export async function listAssessments(actor: Actor, institutionId: string, filte
       .where(eq(s.assessments.institutionId, institutionId)).orderBy(desc(s.assessments.updatedAt))
     const ids = rows.map(r => r.x.id)
     if (!ids.length) return []
-    const [qs, asg, att, myClasses] = await Promise.all([
-      tx.select({ assessmentId: s.assessmentQuestions.assessmentId, n: sql<number>`count(*)::int`, marks: sql<number>`coalesce(sum(coalesce(${s.assessmentQuestions.marksOverride}, ${s.questions.marks})), 0)::float` })
-        .from(s.assessmentQuestions).innerJoin(s.questions, eq(s.questions.id, s.assessmentQuestions.questionId)).where(inArray(s.assessmentQuestions.assessmentId, ids)).groupBy(s.assessmentQuestions.assessmentId),
-      tx.select({ a: s.assessmentAssignments, className: s.classGroups.name }).from(s.assessmentAssignments).leftJoin(s.classGroups, eq(s.classGroups.id, s.assessmentAssignments.classId)).where(inArray(s.assessmentAssignments.assessmentId, ids)),
-      tx.select({ assessmentId: s.assessmentAttempts.assessmentId, status: s.assessmentAttempts.status, n: sql<number>`count(*)::int` }).from(s.assessmentAttempts)
-        .where(inArray(s.assessmentAttempts.assessmentId, ids)).groupBy(s.assessmentAttempts.assessmentId, s.assessmentAttempts.status),
-      tx.select({ classId: s.classMembers.classId }).from(s.classMembers).where(and(eq(s.classMembers.userId, actor.id), sql`${s.classMembers.role} <> 'student'`)),
-    ])
+    // One transaction = one connection: run these one after another.
+    const qs = await tx.select({ assessmentId: s.assessmentQuestions.assessmentId, n: sql<number>`count(*)::int`, marks: sql<number>`coalesce(sum(coalesce(${s.assessmentQuestions.marksOverride}, ${s.questions.marks})), 0)::float` })
+        .from(s.assessmentQuestions).innerJoin(s.questions, eq(s.questions.id, s.assessmentQuestions.questionId)).where(inArray(s.assessmentQuestions.assessmentId, ids)).groupBy(s.assessmentQuestions.assessmentId)
+    const asg = await tx.select({ a: s.assessmentAssignments, className: s.classGroups.name }).from(s.assessmentAssignments).leftJoin(s.classGroups, eq(s.classGroups.id, s.assessmentAssignments.classId)).where(inArray(s.assessmentAssignments.assessmentId, ids))
+    const att = await tx.select({ assessmentId: s.assessmentAttempts.assessmentId, status: s.assessmentAttempts.status, n: sql<number>`count(*)::int` }).from(s.assessmentAttempts)
+        .where(inArray(s.assessmentAttempts.assessmentId, ids)).groupBy(s.assessmentAttempts.assessmentId, s.assessmentAttempts.status)
+    const myClasses = await tx.select({ classId: s.classMembers.classId }).from(s.classMembers).where(and(eq(s.classMembers.userId, actor.id), sql`${s.classMembers.role} <> 'student'`))
     const myClassIds = new Set(myClasses.map(c => c.classId))
     const now = Date.now()
     return rows

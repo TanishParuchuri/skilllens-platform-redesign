@@ -4,15 +4,17 @@ import { useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye, History, Plus, Trash2 } from 'lucide-react'
 import { RichText } from '@/components/rich-text'
+import { AssetList, type Asset } from '@/components/media'
 import { Alert, Spinner, StatusChip } from '@/components/ui'
 import { MANUAL_FORMATS, QUESTION_TYPES, RESPONSE_FORMATS, TYPE_INFO, resolveFormat, validateAnswerDefinition, type QuestionType } from '@/lib/question-types'
 import type { ActionResult } from '@/server/errors'
-import { createQuestionAction, saveQuestionAction, subjectTreeAction, transitionAction } from '../actions'
+import { createQuestionAction, saveQuestionAction, subjectTreeAction, transitionAction, uploadMediaAction } from '../actions'
 
 type Option = { label: string; content: string; isCorrect: boolean; matchKey?: string | null; feedback?: string | null }
 type Content = {
   title: string; body: string; stimulus: string; options: Option[]; correctAnswer: Record<string, unknown>; answerConfig: Record<string, unknown>
   markScheme: string; workedSolution: string; explanation: string; hints: string[]; changeNote: string
+  assets: Asset[]
 }
 type Classification = {
   subjectId: string; courseLevelId: string; unitId: string; topicId: string; subtopicId: string
@@ -35,6 +37,9 @@ export type EditorProps = {
   history?: { fromStatus: string | null; toStatus: string; note: string | null; createdAt: string; actor: string | null }[]
   transitions?: string[]
   notice?: string | null
+  storageEnabled?: boolean
+  /** Where links in the editor point: /admin, /school or /teach. */
+  base?: string
 }
 
 const LETTERS = 'ABCDEFGHIJKL'
@@ -75,7 +80,7 @@ export function QuestionEditor(p: EditorProps) {
   const set = (patch: Partial<Content>) => setC(x => ({ ...x, ...patch }))
   const setCA = (patch: Record<string, unknown>) => set({ correctAnswer: { ...c.correctAnswer, ...patch } })
   const setCfg = (patch: Record<string, unknown>) => set({ answerConfig: { ...c.answerConfig, ...patch } })
-  const problems = useMemo(() => validateAnswerDefinition({ type, options: c.options, correctAnswer: c.correctAnswer, answerConfig: c.answerConfig, markScheme: c.markScheme, stimulus: c.stimulus, assets: [] }, true), [type, c])
+  const problems = useMemo(() => validateAnswerDefinition({ type, options: c.options, correctAnswer: c.correctAnswer, answerConfig: c.answerConfig, markScheme: c.markScheme, stimulus: c.stimulus, assets: c.assets }, true), [type, c])
 
   const payload = () => ({
     classification: {
@@ -89,7 +94,7 @@ export function QuestionEditor(p: EditorProps) {
     },
   })
   const save = () => start(async () => {
-    const r = p.mode === 'create' ? await createQuestionAction({ bankId, type, ...payload() }) : await saveQuestionAction(p.questionId!, payload())
+    const r = p.mode === 'create' ? await createQuestionAction({ bankId, type, ...payload() }, p.base ?? '/admin') : await saveQuestionAction(p.questionId!, payload())
     setResult(r)
     if (r.ok) { set({ changeNote: '' }); router.refresh() }
   })
@@ -133,7 +138,7 @@ export function QuestionEditor(p: EditorProps) {
     <div className="grid gap-6 px-5 py-6 sm:px-8 xl:grid-cols-[1fr_340px]">
       <div className="min-w-0 space-y-5">
         {p.notice && <Alert tone="warn">{p.notice}</Alert>}
-        {readOnly && <Alert tone="info">You are viewing version {p.viewingVersion}, which is read-only. <Link className="font-medium underline" href={`/admin/questions/${p.questionId}`}>Go to the latest version</Link>.</Alert>}
+        {readOnly && <Alert tone="info">You are viewing version {p.viewingVersion}, which is read-only. <Link className="font-medium underline" href={`${p.base ?? '/admin'}/questions/${p.questionId}`}>Go to the latest version</Link>.</Alert>}
         {result && <Alert tone={result.ok ? 'success' : 'error'}>{result.message}{!result.ok && result.fieldErrors?.content && result.fieldErrors.content.length > 1 ? ` ${result.fieldErrors.content.slice(1).join(' ')}` : ''}</Alert>}
         <div className="flex gap-1 rounded-full border border-line bg-white p-1 text-[14px] w-fit" role="tablist">
           {(['edit', 'preview'] as const).map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 ${tab === t ? 'bg-ink text-white' : 'text-muted'}`}>{t === 'edit' ? 'Edit' : <span className="inline-flex items-center gap-1.5"><Eye className="size-4" />Student preview</span>}</button>)}
@@ -144,6 +149,7 @@ export function QuestionEditor(p: EditorProps) {
             <p className="eyebrow mb-3">{TYPE_INFO[type].label} · {cls.marks} mark{cls.marks === 1 ? '' : 's'}</p>
             {c.stimulus && <div className="mb-4 rounded-xl bg-paper p-4"><RichText text={c.stimulus} /></div>}
             <RichText text={c.body} className="text-[16.5px]" />
+            <AssetList assets={c.assets} />
             {usesOptions && <ul className="mt-5 space-y-2">{c.options.map((o, i) => <li key={i} className={`flex gap-3 rounded-xl border px-4 py-3 ${o.isCorrect ? 'border-mint bg-mint-50' : 'border-line'}`}><b className="font-display">{LETTERS[i]}</b><RichText text={o.content} /></li>)}</ul>}
             {c.explanation && <div className="mt-6 border-t border-line pt-4"><p className="font-display font-semibold">Explanation</p><RichText text={c.explanation} /></div>}
             {c.workedSolution && <div className="mt-4"><p className="font-display font-semibold">Worked solution</p><RichText text={c.workedSolution} /></div>}
@@ -170,9 +176,7 @@ export function QuestionEditor(p: EditorProps) {
               <textarea id="body" className="textarea min-h-[140px] font-mono text-[14px]" value={c.body} onChange={e => set({ body: e.target.value })} />
               <p className="mt-1.5 text-[12.5px] text-muted-2">Markdown: **bold**, *italic*, lists. Maths: $x^2$ inline, $$\int_0^1 x\,dx$$ display. Chemistry: $\ce&#123;H2SO4&#125;$.</p>
               {c.body && <div className="mt-3 rounded-xl border border-dashed border-line p-4"><RichText text={c.body} /></div>}
-              {['diagram_based', 'image_based', 'graph_interpretation', 'listening'].includes(type) && (
-                <div className="mt-4"><Alert tone="warn">Attaching images, diagrams and audio needs the file-storage integration, which is scheduled with the media upload work. This question can be drafted now but can’t be published until its asset is attached.</Alert></div>
-              )}
+              <MediaPicker enabled={!!p.storageEnabled} institutionId={p.banks.find(b => b.id === bankId)?.institutionId ?? null} assets={c.assets} onChange={assets => set({ assets })} />
             </section>
 
             <section className="card p-6">
@@ -292,7 +296,7 @@ export function QuestionEditor(p: EditorProps) {
             <h2 className="mb-2 flex items-center gap-2 font-display font-semibold"><History className="size-4" />Versions</h2>
             <ul className="space-y-1.5 text-[13px]">
               {p.versions.map(v => (
-                <li key={v.versionNo}><Link href={`/admin/questions/${p.questionId}?v=${v.versionNo}`} className={`hover:text-blue ${v.versionNo === p.viewingVersion ? 'font-semibold' : ''}`}>v{v.versionNo}</Link>
+                <li key={v.versionNo}><Link href={`${p.base ?? '/admin'}/questions/${p.questionId}?v=${v.versionNo}`} className={`hover:text-blue ${v.versionNo === p.viewingVersion ? 'font-semibold' : ''}`}>v{v.versionNo}</Link>
                   <span className="text-muted"> · {new Date(v.createdAt).toLocaleDateString('en-IN')} · {v.createdBy ?? '—'}{v.versionNo === p.publishedVersionNo ? ' · live' : ''}</span>
                   {v.changeNote && <span className="block text-muted-2">{v.changeNote}</span>}</li>
               ))}
@@ -306,6 +310,53 @@ export function QuestionEditor(p: EditorProps) {
           </section>
         )}
       </aside>
+    </div>
+  )
+}
+
+function MediaPicker({ enabled, institutionId, assets, onChange }: { enabled: boolean; institutionId: string | null; assets: Asset[]; onChange: (a: Asset[]) => void }) {
+  const [pending, start] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  if (!enabled) {
+    return <p className="mt-4 text-[13px] text-muted-2">Images, diagrams and audio can be attached once file storage is configured on the server.</p>
+  }
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-line p-4">
+      <p className="label">Images, diagrams, audio and PDFs</p>
+      {assets.length > 0 && (
+        <ul className="mb-3 space-y-3">
+          {assets.map((a, i) => (
+            <li key={a.assetId} className="flex flex-wrap items-start gap-3">
+              <div className="w-40"><AssetList assets={[a]} /></div>
+              <div className="grid flex-1 gap-2 sm:grid-cols-[140px_1fr]">
+                <select className="input h-9 text-[13px]" aria-label="Role" value={a.role} onChange={e => onChange(assets.map((x, k) => (k === i ? { ...x, role: e.target.value } : x)))}>
+                  {['image', 'diagram', 'graph', 'audio', 'pdf'].map(r => <option key={r}>{r}</option>)}
+                </select>
+                <input className="input h-9 text-[13px]" placeholder="Alt text (describe the figure for screen readers)" value={a.alt ?? ''} onChange={e => onChange(assets.map((x, k) => (k === i ? { ...x, alt: e.target.value } : x)))} />
+              </div>
+              <button type="button" aria-label="Remove file" className="mt-2 text-muted-2 hover:text-rose" onClick={() => onChange(assets.filter((_, k) => k !== i))}><Trash2 className="size-4" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <label className="inline-flex cursor-pointer items-center gap-2 text-[14px] font-medium text-blue">
+        {pending ? <Spinner /> : <Plus className="size-4" />}Upload file
+        <input type="file" className="sr-only" accept="image/png,image/jpeg,image/gif,image/webp,audio/mpeg,audio/wav,application/pdf" disabled={pending}
+          onChange={e => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            const fd = new FormData(); fd.set('file', f)
+            start(async () => {
+              const r = await uploadMediaAction(institutionId, fd)
+              if (!r.ok) { setError(r.message); return }
+              setError(null)
+              const d = r.data as { id: string; kind: string }
+              onChange([...assets, { assetId: d.id, role: d.kind === 'image' ? 'image' : d.kind, alt: '' }])
+            })
+          }} />
+      </label>
+      {error && <p className="mt-2 text-[13px] text-rose">{error}</p>}
     </div>
   )
 }

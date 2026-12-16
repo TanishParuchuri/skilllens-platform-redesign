@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  BarChart3, BookOpenCheck, Building2, ClipboardList, FileQuestion, Flag, GraduationCap, Home, Inbox, Layers,
+  BarChart3, BookOpenCheck, Building2, ClipboardList, FileQuestion, Flag, GraduationCap, Home, Inbox, Layers, PenLine, UserRound, UsersRound,
   LayoutDashboard, Library, ListTree, Settings, Sparkles, Target, Upload, Users, type LucideIcon,
 } from 'lucide-react'
 
@@ -10,6 +10,7 @@ const ICONS = {
   home: Home, dashboard: LayoutDashboard, practice: Target, progress: BarChart3, review: BookOpenCheck, careers: Sparkles,
   curriculum: ListTree, questions: FileQuestion, banks: Library, import: Upload, requests: Inbox, users: Users,
   institutions: Building2, plans: Layers, settings: Settings, reports: Flag, assessments: ClipboardList, school: GraduationCap,
+  marking: PenLine, teachers: UserRound, classes: UsersRound, analytics: BarChart3,
 } satisfies Record<string, LucideIcon>
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean }

@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/shell/app-shell'
 import { Alert, EmptyState } from '@/components/ui'
 import { requirePageUser } from '@/server/auth/current'
 import { studentHome } from '@/server/practice/home'
+import { myAssessments } from '@/server/school/student-assessments'
 
 export const metadata: Metadata = { title: 'Dashboard' }
 
@@ -14,7 +15,9 @@ const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%
 export default async function Dashboard({ searchParams }: PageProps<'/app'>) {
   const user = await requirePageUser({ onboarded: true })
   const sp = await searchParams
-  const h = await studentHome({ id: user.id, memberships: user.memberships })
+  const [h, assigned] = await Promise.all([studentHome({ id: user.id, memberships: user.memberships }), myAssessments({ id: user.id, memberships: user.memberships })])
+  const todo = assigned.filter(x => ['open', 'in_progress', 'retake_available', 'upcoming'].includes(x.state))
+  const newResults = assigned.filter(x => x.state === 'results').slice(0, 2)
   const { analytics: a } = h
   const accuracy = a.totals.correct + a.totals.incorrect ? a.totals.correct / (a.totals.correct + a.totals.incorrect) : null
   const toNext = h.level.next - h.level.total
@@ -34,6 +37,22 @@ export default async function Dashboard({ searchParams }: PageProps<'/app'>) {
         {sp.welcome && <Alert tone="success">Your profile is set up. Everything here is tailored to {h.profile?.board ?? 'your board'} — you can change it any time.</Alert>}
         {h.profile?.request && h.profile.request.status === 'pending' && (
           <Alert tone="warn">We’re reviewing your request to add <b>{h.profile.request.boardName}</b>. We’ll notify you when it’s available; until then you can practise any published subject.</Alert>
+        )}
+
+        {(todo.length > 0 || newResults.length > 0) && (
+          <section className="card p-6" aria-label="Assigned assessments">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-[19px] font-semibold">From your school</h2><Link href="/app/assessments" className="text-[14px] font-medium text-blue hover:underline">All assessments</Link></div>
+            <ul className="divide-y divide-line">
+              {todo.slice(0, 4).map(x => (
+                <li key={x.assignmentId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <span><b className="font-display font-semibold">{x.title}</b><span className="block text-[13px] text-muted">{[x.subject, x.className].filter(Boolean).join(' · ')} · {x.state === 'upcoming' ? `opens ${new Date(x.opensAt!).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}` : `due ${new Date(x.dueAt!).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`}</span></span>
+                  {x.state === 'in_progress' ? <Link href={`/app/assessments/attempt/${x.latestAttemptId}`} className="btn btn-primary btn-sm">Resume</Link>
+                    : x.state === 'upcoming' ? <span className="chip bg-[#eef0f5] text-muted">Upcoming</span> : <Link href="/app/assessments" className="btn btn-primary btn-sm">Start</Link>}
+                </li>
+              ))}
+              {newResults.map(x => <li key={x.assignmentId} className="flex items-center justify-between py-3"><span><b className="font-display font-semibold">{x.title}</b><span className="block text-[13px] text-muted">Results available</span></span><Link href={`/app/assessments/attempt/${x.latestAttemptId}`} className="font-display font-semibold text-blue">{x.score} / {x.maxScore}</Link></li>)}
+            </ul>
+          </section>
         )}
 
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key figures">

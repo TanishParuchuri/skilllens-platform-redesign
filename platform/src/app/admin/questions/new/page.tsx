@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/ui'
 import { CONTENT_ROLES, requirePageRole } from '@/server/auth/current'
 import { editorLookups } from '../editor-data'
 import { QuestionEditor } from '../question-editor'
+import { storageEnabled } from '@/server/storage'
 
 export const metadata: Metadata = { title: 'New question' }
 
@@ -17,10 +18,10 @@ export default async function NewQuestionPage({ searchParams }: PageProps<'/admi
   return (
     <>
       <PageHeader eyebrow="Question bank" title="New question" description="New questions start as drafts and go through review before students see them." />
-      <QuestionEditor mode="create" banks={banks} subjects={subjects} initial={{
+      <QuestionEditor storageEnabled={storageEnabled()} mode="create" banks={banks} subjects={subjects} initial={{
         type: 'mcq_single', bankId,
         classification: { subjectId: banks.find(b => b.id === bankId)?.subjectId ?? '', courseLevelId: '', unitId: '', topicId: '', subtopicId: '', difficulty: 3, marks: 1, estimatedSeconds: 90, source: 'SkillLens original', licenseStatus: 'original', tags: [] },
-        content: { title: '', body: '', stimulus: '', options: ['A', 'B', 'C', 'D'].map(l => ({ label: l, content: '', isCorrect: false })), correctAnswer: {}, answerConfig: {}, markScheme: '', workedSolution: '', explanation: '', hints: [], changeNote: '' },
+        content: { title: '', body: '', stimulus: '', options: ['A', 'B', 'C', 'D'].map(l => ({ label: l, content: '', isCorrect: false })), correctAnswer: {}, answerConfig: {}, markScheme: '', workedSolution: '', explanation: '', hints: [], changeNote: '', assets: [] },
       }} />
     </>
   )

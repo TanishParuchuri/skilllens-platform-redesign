@@ -11,6 +11,7 @@ import { createNode, setNodeStatus, updateNode } from '@/server/curriculum/servi
 import { fail, toResult, type ActionResult } from '@/server/errors'
 import type { Actor } from '@/server/permissions'
 import { importQuestions, parseUpload } from '@/server/questions/import'
+import { uploadMedia } from '@/server/storage/media'
 import { createBank, createQuestion, saveQuestion, transitionQuestion, updateBank } from '@/server/questions/service'
 import { isLevelKey, type LevelKey } from '@/lib/curriculum-levels'
 
@@ -63,14 +64,14 @@ export async function setBankStatusAction(id: string, status: 'active' | 'archiv
 }
 
 /* Questions */
-export async function createQuestionAction(payload: unknown) {
+export async function createQuestionAction(payload: unknown, base = '/admin') {
   let id = ''
   const r = await toResult(async () => {
     const res = await createQuestion(await actor(), payload as never)
     id = res.question.id
     return { duplicates: res.duplicates }
   })
-  if (r.ok) redirect(`/admin/questions/${id}?created=1${(r.data as { duplicates: unknown[] }).duplicates.length ? '&dupes=1' : ''}`)
+  if (r.ok) redirect(`${['/admin', '/school', '/teach'].includes(base) ? base : '/admin'}/questions/${id}?created=1${(r.data as { duplicates: unknown[] }).duplicates.length ? '&dupes=1' : ''}`)
   return r
 }
 export async function saveQuestionAction(id: string, payload: unknown): Promise<ActionResult> {
@@ -104,5 +105,14 @@ export async function importAction(_: unknown, fd: FormData) {
     if (!(file instanceof File) || !file.size) fail('VALIDATION', 'Choose a CSV or XLSX file to upload.')
     const rows = await parseUpload(file as File)
     return importQuestions(await actor(), String(fd.get('bankId')), rows, fd.get('commit') === '1')
+  })
+}
+
+/* Media */
+export async function uploadMediaAction(institutionId: string | null, fd: FormData) {
+  return toResult(async () => {
+    const file = fd.get('file')
+    if (!(file instanceof File)) fail('VALIDATION', 'Choose a file.')
+    return uploadMedia(await actor(), institutionId, file as File)
   })
 }

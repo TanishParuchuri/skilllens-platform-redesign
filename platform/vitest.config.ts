@@ -24,6 +24,8 @@ export default defineConfig({
       CAPTCHA_PROVIDER: 'turnstile',
       TURNSTILE_SECRET_KEY: 'test-secret-key',
       EMAIL_PROVIDER: 'log',
+      STORAGE_PROVIDER: 'local',
+      LOCAL_STORAGE_DIR: './.test-storage',
       APP_URL: 'http://localhost:3000',
     },
   },

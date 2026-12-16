@@ -40,6 +40,27 @@ Questions: `createQuestionAction({ bankId, type, classification, content })`, `s
 
 The question content model and every type's answer format are defined in `src/lib/question-types.ts`.
 
+## School and teacher portals — `src/portal/actions.ts` → `src/server/school/*`
+
+Every action takes the institution id; the service re-checks the caller's staff role and permissions (`src/lib/school-permissions.ts`) and runs inside that institution's RLS context.
+
+| Area | Actions |
+|---|---|
+| People | `inviteAction`, `resendInviteAction`, `revokeInviteAction`, `updateMemberAction` (department, year, roll number, classes; staff role and permissions), `setMemberActiveAction`, `importStudentsAction` (CSV/XLSX dry run or commit) |
+| Organisation | `saveDepartmentAction`, `deleteDepartmentAction`, `createClassAction`, `updateClassAction`, `archiveClassAction`, `addToClassAction`, `removeFromClassAction`, `switchInstitutionAction` |
+| Question bank | `createSchoolBankAction`, `saveCollectionAction`, `addToCollectionAction`, `removeFromCollectionAction`; questions use the shared admin question actions, which enforce school permissions |
+| Assessments | `createAssessmentAction`, `updateAssessmentAction`, `pickQuestionsAction` (source: global, institution, mine, collection), `addQuestionsAction`, `updateAssessmentQuestionsAction`, `assignAction`, `unassignAction`, `setAssessmentStatusAction`, `releaseResultsAction` |
+| Marking | `markAction(attemptId, questionId, score, feedback)`, `attemptFeedbackAction` |
+
+Invitations: `acceptInviteAction(token)` in `src/app/invite/actions.ts`. Student exam: `startAssessmentAction(assignmentId)` and `toggleFlagAction(attemptId, questionId)` in `src/app/app/actions.ts`; answers use `submitAnswerAction` (an empty answer clears it in tests and assessments).
+
+## Route handlers
+
+| Route | Purpose |
+|---|---|
+| `GET /api/media/[id]` | Streams an uploaded file to a signed-in user allowed to see it (global, or a member of the owning institution), with `nosniff` and a sandboxing CSP |
+| `GET /api/reports/export?kind=assessments\|class\|student\|topics\|submissions&inst=…&id=…` | CSV export; needs `export_reports` and the same scope as the report page |
+
 ## Webhooks
 
 None yet. The Razorpay webhook (`/api/webhooks/razorpay`, HMAC-verified and idempotent through `webhook_events`) arrives with Phase 11.

@@ -24,7 +24,7 @@
 | Email | Adapter: SMTP (nodemailer) or Resend HTTP API; `log` transport for local development. Every message is also recorded in `email_outbox` | Provider-agnostic, auditable |
 | Payments | Razorpay Orders + Subscriptions; HMAC signature verification and idempotent webhook processing (Phase 11) | Indian payment gateway with GST-ready records |
 | AI | Provider-agnostic LLM adapter with per-plan quotas, retrieval restricted to published SkillLens content (Phase 9) | Cost control and grounded answers |
-| File storage | S3-compatible adapter (AWS S3, Cloudflare R2, Supabase Storage); local disk in development | Portable |
+| File storage | S3-compatible adapter (AWS S3, Cloudflare R2) or local disk; uploads checked by file signature; served through an access-checked route | Portable |
 | Tests | Vitest against a real PostgreSQL database, run as a non-superuser role so RLS is exercised | Tests prove the actual guarantees |
 
 ## 3. Application structure
@@ -84,7 +84,7 @@ JSONB is used only for genuinely flexible structures: answer configuration per q
 | 2 | Auth: multi-step registration, Turnstile, email verification (link + OTP), sessions, lockout, rate limits, password reset, board requests | **This iteration** |
 | 3 | Curriculum CMS: boards → learning objectives, archive/restore, exam scoring config, board-request review | **This iteration** |
 | 4 | Question bank CMS: editor for all types with LaTeX preview, workflow, version history, duplicate detection, CSV/XLSX import and export | **This iteration** |
-| 5 | Institution and teacher portals: departments, classes, private banks, assessment builder, scheduling, marking, reports | **Next** (backend for private banks done) |
+| 5 | Institution and teacher portals: departments, classes, private banks, assessment builder, scheduling, marking, reports | **Done** |
 | 6 | Student practice: filtered/topic/random/timed practice, server-side marking, test mode, bookmarks, revisit, issue reports | **This iteration (core)** |
 | 7 | Streaks, XP, levels, badges, leaderboards, analytics dashboards | **Done except leaderboards and weekly challenges** |
 | 8 | Revision resources, flashcards, study planner (generation + adaptation) | Later |
