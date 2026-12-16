@@ -84,9 +84,9 @@ JSONB is used only for genuinely flexible structures: answer configuration per q
 | 2 | Auth: multi-step registration, Turnstile, email verification (link + OTP), sessions, lockout, rate limits, password reset, board requests | **This iteration** |
 | 3 | Curriculum CMS: boards → learning objectives, archive/restore, exam scoring config, board-request review | **This iteration** |
 | 4 | Question bank CMS: editor for all types with LaTeX preview, workflow, version history, duplicate detection, CSV/XLSX import and export | **This iteration** |
-| 5 | Institution and teacher portals: departments, classes, private banks, assessment builder, scheduling, marking, reports | Next |
+| 5 | Institution and teacher portals: departments, classes, private banks, assessment builder, scheduling, marking, reports | **Next** (backend for private banks done) |
 | 6 | Student practice: filtered/topic/random/timed practice, server-side marking, test mode, bookmarks, revisit, issue reports | **This iteration (core)** |
-| 7 | Streaks, XP, levels, badges, leaderboards, analytics dashboards | **Core streak/XP this iteration**, rest next |
+| 7 | Streaks, XP, levels, badges, leaderboards, analytics dashboards | **Done except leaderboards and weekly challenges** |
 | 8 | Revision resources, flashcards, study planner (generation + adaptation) | Later |
 | 9 | Predicted grades (per scoring system, with evidence and confidence) and AI tutor | Later |
 | 10 | Career compatibility, course and opportunity discovery | Later |

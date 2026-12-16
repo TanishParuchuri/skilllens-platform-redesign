@@ -1,5 +1,12 @@
 # skilllens-platform-redesign
 
+This repository holds two apps:
+
+- **`platform/`** — SkillLens 2.0, the full application (Next.js + PostgreSQL). See [platform/README.md](platform/README.md).
+- **Repository root** — the marketing website (Vite + React), deployed to GitHub Pages.
+
+## Marketing site
+
 Redesigned marketing website for SkillLens, a skill-intelligence platform for students, institutions and recruiters. Built with React, Vite, Framer Motion, React Router and Lenis.
 
 ## Run it

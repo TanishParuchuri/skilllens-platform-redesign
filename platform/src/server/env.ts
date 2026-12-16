@@ -20,7 +20,9 @@ if (!parsed.success) {
 }
 const env = parsed.data
 
-if (env.NODE_ENV === 'production') {
+// Checked when the server runs, not while `next build` collects pages.
+const building = process.env.NEXT_PHASE === 'phase-production-build'
+if (env.NODE_ENV === 'production' && !building) {
   // Refuse to boot with development shortcuts in production.
   if (env.CAPTCHA_PROVIDER !== 'turnstile' || !env.TURNSTILE_SECRET_KEY) throw new Error('Turnstile must be configured in production')
   if (env.TURNSTILE_SECRET_KEY.startsWith('1x0000') || env.TURNSTILE_SECRET_KEY.startsWith('2x0000')) {

@@ -21,7 +21,7 @@ export const fail = (code: ErrorCode, message: string, fieldErrors?: Record<stri
   throw new AppError(code, message, fieldErrors)
 }
 
-export type ActionResult<T = undefined> =
+export type ActionResult<T = unknown> =
   | { ok: true; data?: T; message?: string }
   | { ok: false; code: ErrorCode | 'INTERNAL'; message: string; fieldErrors?: Record<string, string[]> }
 

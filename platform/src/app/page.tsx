@@ -1,69 +1,52 @@
-import Image from "next/image";
+import Link from 'next/link'
+import { ArrowRight, BarChart3, BookOpenCheck, Building2, Flame, GraduationCap, ShieldCheck, Sparkles } from 'lucide-react'
+import { Logo } from '@/components/ui'
+import { getCurrentUser } from '@/server/auth/current'
+import { homeFor } from '@/server/auth/redirects'
 
-export default function Home() {
+export default async function Landing() {
+  const user = await getCurrentUser()
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="bg-ink text-white">
+      <header className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5">
+        <Logo dark />
+        <nav className="flex items-center gap-3 text-[14px]">
+          {user ? <Link href={homeFor(user)} className="btn btn-primary btn-sm">Open SkillLens <ArrowRight className="size-4" /></Link> : <>
+            <Link href="/login" className="text-white/75 hover:text-white">Log in</Link>
+            <Link href="/register" className="btn btn-primary btn-sm">Get started</Link>
+          </>}
+        </nav>
+      </header>
+      <section className="relative overflow-hidden">
+        <div aria-hidden className="absolute -right-48 -top-56 size-[860px] rounded-full bg-[radial-gradient(closest-side,rgba(61,123,255,.3),rgba(139,108,255,.1)_55%,transparent_75%)]" />
+        <div className="relative mx-auto max-w-6xl px-5 pb-24 pt-16 sm:pt-24">
+          <p className="eyebrow text-white/50">IB · CBSE · CISCE · Cambridge · State boards · SAT · JEE · NEET · IELTS</p>
+          <h1 className="mt-5 max-w-4xl text-[clamp(44px,7vw,92px)] font-semibold leading-[0.95] tracking-[-0.05em]">
+            Your skills. Your potential. <span className="bg-gradient-to-r from-blue-2 to-violet bg-clip-text text-transparent">Your next breakthrough.</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+          <p className="mt-7 max-w-2xl text-[19px] leading-relaxed text-white/70">Board-specific question banks with instant marking and worked solutions, progress you can see, and a clear path from today’s practice to tomorrow’s opportunities.</p>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <Link href="/register?type=student" className="btn btn-primary">Start practising free <ArrowRight className="size-4" /></Link>
+            <Link href="/register?type=institution" className="btn btn-ghost-dark">For schools</Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+      <section className="bg-paper py-20 text-ink">
+        <div className="mx-auto grid max-w-6xl gap-4 px-5 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            [BookOpenCheck, 'Exam-accurate practice', 'Questions mapped to your board, subject, level and topic — marked the way your exam marks them.'],
+            [BarChart3, 'See your weak spots', 'Topic mastery, accuracy by difficulty and time per question, from your real answers.'],
+            [Flame, 'Build a habit', 'Daily streaks and XP that reward learning, not clicking.'],
+            [Building2, 'Private school banks', 'Schools get their own isolated workspace for questions, classes and assessments.'],
+            [GraduationCap, 'Career direction', 'Career and course guidance built on your academic profile (coming soon).'],
+            [ShieldCheck, 'Secure by design', 'Verified accounts, encrypted sessions and strict tenant isolation.'],
+          ].map(([Icon, t, d]) => {
+            const I = Icon as typeof Sparkles
+            return <div key={t as string} className="card p-6"><I className="size-6 text-blue" aria-hidden /><h2 className="mt-4 text-[20px] font-semibold">{t as string}</h2><p className="mt-2 text-muted">{d as string}</p></div>
+          })}
         </div>
-      </main>
+      </section>
+      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-10 text-[13px] text-white/50"><Logo dark size={22} /><span>© {new Date().getFullYear()} SkillLens</span></footer>
     </div>
-  );
+  )
 }

@@ -198,7 +198,7 @@ export async function savePreferences(userId: string, input: z.input<typeof pref
 export async function onboardingSummary(userId: string) {
   const [profile] = await db.select().from(s.studentAcademicProfiles).where(eq(s.studentAcademicProfiles.userId, userId)).limit(1)
   const subjects = await db.select({
-    id: s.subjects.id, name: s.subjects.name, level: s.courseLevels.name,
+    id: s.subjects.id, name: s.subjects.name, level: s.courseLevels.name, courseLevelId: s.studentSubjectProfiles.courseLevelId,
     targetGrade: s.studentSubjectProfiles.targetGrade, confidence: s.studentSubjectProfiles.confidence,
     needsImprovement: s.studentSubjectProfiles.needsImprovement,
   }).from(s.studentSubjectProfiles)

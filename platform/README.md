@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SkillLens 2.0 platform
 
-## Getting Started
+Academic practice, assessment and career-intelligence platform: Next.js 16, React 19, TypeScript, Tailwind CSS 4, PostgreSQL 16 and Drizzle ORM.
 
-First, run the development server:
+- Architecture and phased plan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- What works today, phase by phase: [docs/STATUS.md](docs/STATUS.md)
+- Server actions and services: [docs/API.md](docs/API.md)
+- Deploying: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+
+## Run it locally
+
+You need Node 22 and PostgreSQL 16.
+
+1. Create a non-superuser database role and two databases (dev and test):
+
+```bash
+psql -U postgres -c "create role skilllens login password 'CHANGE_ME' createdb" -c "create database skilllens_dev owner skilllens" -c "create database skilllens_test owner skilllens"
+```
+
+2. Configure and install:
+
+```bash
+cp .env.example .env
+```
+
+```bash
+npm install
+```
+
+3. Create the schema and seed reference data (boards, exams, plans, sample questions, first admin):
+
+```bash
+npm run db:migrate
+```
+
+```bash
+npm run db:seed
+```
+
+4. Start the app at http://localhost:3000:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With `EMAIL_PROVIDER=log`, verification codes are printed in the terminal running `npm run dev`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test
+```
 
-## Learn More
+```bash
+npm run typecheck
+```
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run lint
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The test suite drops and recreates the schema in `TEST_DATABASE_URL`, applies the real migrations, and runs as a non-superuser role so Row Level Security is genuinely exercised.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Layout
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/app/          pages and server actions (public, auth, onboarding, app = student, admin, school, recruit)
+src/server/       backend services (auth, curriculum, questions, practice, billing entitlements, …)
+src/db/schema/    relational schema, one file per domain
+drizzle/          SQL migrations, including Row Level Security policies and integrity triggers
+tests/            integration and unit tests
+```

@@ -292,7 +292,7 @@ export async function saveQuestion(actor: Actor, questionId: string, input: { cl
     const cls = await checkClassification(tx, cls0)
     const v = await writeVersion(tx, q, content, actor.id)
     const searchText = normaliseText(content.title, content.body, content.stimulus, ...content.options.map(o => o.content))
-    const newStatus: Status = q.status === 'draft' ? 'draft' : 'draft'
+    const newStatus: Status = 'draft'
     const [row] = await tx.update(s.questions).set({
       currentVersionId: v.id, latestVersionNo: v.versionNo, status: newStatus, searchText,
       difficulty: cls.difficulty, marks: String(cls.marks), estimatedSeconds: cls.estimatedSeconds,
@@ -314,7 +314,7 @@ const TRANSITIONS: Record<Status, Status[]> = {
   draft: ['in_review', 'archived'],
   in_review: ['approved', 'draft', 'archived'],
   approved: ['published', 'draft', 'archived'],
-  published: ['archived', 'draft'],
+  published: ['archived'],
   archived: ['draft'],
 }
 
@@ -327,6 +327,11 @@ function mayTransition(actor: Actor, q: typeof s.questions.$inferSelect, to: Sta
   if (!role || role === 'student') return false
   if (to === 'approved' || to === 'published') return role === 'institution_admin' || role === 'department_head'
   return true
+}
+
+/** Workflow steps this actor may take next (for showing buttons; the server re-checks on use). */
+export function allowedTransitions(actor: Actor, q: typeof s.questions.$inferSelect): Status[] {
+  return TRANSITIONS[q.status].filter(to => mayTransition(actor, q, to))
 }
 
 /** Move a question through draft → in_review → approved → published → archived. */

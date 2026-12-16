@@ -1,0 +1,51 @@
+name: Platform CI
+
+on:
+  push:
+    branches: [main]
+    paths: ['platform/**', '.github/workflows/platform-ci.yml']
+  pull_request:
+    paths: ['platform/**', '.github/workflows/platform-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      TEST_DATABASE_URL: postgres://skilllens:ci_password@localhost:5432/skilllens_test
+      DATABASE_URL: postgres://skilllens:ci_password@localhost:5432/skilllens_test
+      CAPTCHA_PROVIDER: turnstile
+      TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      EMAIL_PROVIDER: log
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - name: Create a non-superuser role so Row Level Security applies
+        run: |
+          psql -h localhost -U postgres -c "create role skilllens login password 'ci_password' createdb"
+          psql -h localhost -U postgres -c "create database skilllens_test owner skilllens"
+          psql -h localhost -U postgres -d skilllens_test -c "create extension if not exists pg_trgm"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
