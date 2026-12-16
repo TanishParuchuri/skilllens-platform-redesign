@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Build static files into `dist/` (relative paths, hash routing, so it can be hosted from any folder). Every push to `main` rebuilds the site and publishes it to the `gh-pages` branch, which GitHub Pages serves at https://zephetron-pixel.github.io/skilllens-platform-redesign/
+Build static files into `dist/` (relative paths, hash routing, so it can be hosted from any folder). Every push to `main` rebuilds the site and publishes it to the `gh-pages` branch, which GitHub Pages serves at https://tanishparuchuri.github.io/skilllens-platform-redesign/
 
 ```bash
 npm run build
