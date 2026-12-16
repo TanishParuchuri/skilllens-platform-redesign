@@ -1,0 +1,36 @@
+import 'server-only'
+import { z } from 'zod'
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  DATABASE_URL: z.string().url(),
+  APP_URL: z.string().url().default('http://localhost:3000'),
+  CAPTCHA_PROVIDER: z.enum(['turnstile', 'disabled']).default('turnstile'),
+  TURNSTILE_SITE_KEY: z.string().optional(),
+  TURNSTILE_SECRET_KEY: z.string().optional(),
+  EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'log']).default('log'),
+  EMAIL_FROM: z.string().default('SkillLens <no-reply@skilllens.local>'),
+  SMTP_URL: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+})
+
+const parsed = schema.safeParse(process.env)
+if (!parsed.success) {
+  throw new Error(`Invalid environment: ${parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')}`)
+}
+const env = parsed.data
+
+if (env.NODE_ENV === 'production') {
+  // Refuse to boot with development shortcuts in production.
+  if (env.CAPTCHA_PROVIDER !== 'turnstile' || !env.TURNSTILE_SECRET_KEY) throw new Error('Turnstile must be configured in production')
+  if (env.TURNSTILE_SECRET_KEY.startsWith('1x0000') || env.TURNSTILE_SECRET_KEY.startsWith('2x0000')) {
+    throw new Error('Cloudflare Turnstile test keys cannot be used in production')
+  }
+  if (env.EMAIL_PROVIDER === 'log') throw new Error('A real email provider (smtp or resend) is required in production')
+}
+if (env.EMAIL_PROVIDER === 'smtp' && !env.SMTP_URL) throw new Error('SMTP_URL is required when EMAIL_PROVIDER=smtp')
+if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is required when EMAIL_PROVIDER=resend')
+if (env.CAPTCHA_PROVIDER === 'turnstile' && !env.TURNSTILE_SECRET_KEY) throw new Error('TURNSTILE_SECRET_KEY is required')
+
+export { env }
+export const isProd = env.NODE_ENV === 'production'
