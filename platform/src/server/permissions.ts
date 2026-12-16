@@ -1,5 +1,6 @@
 import type { DbContext } from '@/db'
 import { fail } from '@/server/errors'
+import { effectivePermissions, type SchoolPermission } from '@/lib/school-permissions'
 
 export type PlatformRole = 'super_admin' | 'admin' | 'content_editor' | 'content_reviewer' | 'support' | 'finance'
 export type InstitutionRole = 'institution_admin' | 'department_head' | 'teacher' | 'student'
@@ -8,7 +9,7 @@ export type InstitutionRole = 'institution_admin' | 'department_head' | 'teacher
 export type Actor = {
   id: string
   roles: PlatformRole[]
-  memberships: { institutionId: string; role: InstitutionRole; status: string }[]
+  memberships: { institutionId: string; role: InstitutionRole; status: string; permissions?: string[] | null }[]
 }
 
 const any = (actor: Actor, roles: PlatformRole[]) => actor.roles.some(r => roles.includes(r))
@@ -50,4 +51,16 @@ export function contentContext(a: Actor, institutionId: string | null, mode: 're
   if (!role) fail('FORBIDDEN', 'You are not a member of this institution.')
   if (mode === 'write' && RANK[role!] < RANK.teacher) fail('FORBIDDEN', 'Students cannot change question banks.')
   return { userId: a.id, institutionId, institutionRole: role }
+}
+
+/** Does the actor hold `perm` in this institution (via their highest active role and its permission set)? */
+export function hasSchoolPermission(a: Actor, institutionId: string, perm: SchoolPermission) {
+  const role = institutionRole(a, institutionId)
+  if (!role || role === 'student') return false
+  const m = a.memberships.find(x => x.institutionId === institutionId && x.role === role && x.status === 'active')
+  return effectivePermissions(role, m?.permissions).has(perm)
+}
+
+export function requireSchoolPermission(a: Actor, institutionId: string, perm: SchoolPermission) {
+  if (!hasSchoolPermission(a, institutionId, perm)) fail('FORBIDDEN', 'You do not have permission for this. Ask your institution administrator.')
 }

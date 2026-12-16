@@ -38,6 +38,14 @@ export const templates = {
     subject: 'Your SkillLens password was changed',
     ...layout('Password changed', [`Hi ${name},`, 'Your password was just changed and all other sessions were signed out.', 'If you did not do this, reset your password immediately and contact support.']),
   }),
+  invitation: (name: string, institution: string, inviter: string, role: string, url: string) => ({
+    subject: `${inviter} invited you to ${institution} on SkillLens`,
+    ...layout(`Join ${institution} on SkillLens`, [
+      `Hi${name ? ` ${name}` : ''},`,
+      `${inviter} has invited you to join ${institution} as ${role === 'student' ? 'a student' : role === 'institution_admin' ? 'an administrator' : role === 'department_head' ? 'a department head' : 'a teacher'}.`,
+      'Open the link to accept. If you don’t have a SkillLens account yet, you’ll create one with this email address. The link expires in 14 days.',
+    ], { label: 'Accept invitation', url }),
+  }),
   registrationComplete: (name: string, url: string) => ({
     subject: 'Your SkillLens profile is set up',
     ...layout('You’re all set', [`Hi ${name},`, 'Your academic profile is saved. Your dashboard is now tailored to your board and exams.'], { label: 'Open dashboard', url }),

@@ -59,3 +59,13 @@ export async function getEntitlements(userId: string): Promise<ResolvedEntitleme
 }
 
 export const tiersUpTo = (tier: Tier) => (Object.keys(TIER_RANK) as Tier[]).filter(t => TIER_RANK[t] <= TIER_RANK[tier])
+
+/** Which tier of SkillLens global questions an institution may use in its own assessments. */
+export async function institutionTier(institutionId: string): Promise<Tier> {
+  const now = new Date()
+  const rows = await db.select({ plan: s.subscriptionPlans, sub: s.subscriptions })
+    .from(s.subscriptions).innerJoin(s.subscriptionPlans, eq(s.subscriptionPlans.id, s.subscriptions.planId))
+    .where(and(eq(s.subscriptions.institutionId, institutionId), eq(s.subscriptions.status, 'active'), or(isNull(s.subscriptions.currentPeriodEnd), gt(s.subscriptions.currentPeriodEnd, now))))
+  const tiers = rows.map(r => ({ ...r.plan.entitlements, ...r.sub.entitlementOverrides }).questionAccessTier as Tier)
+  return tiers.sort((a, b) => TIER_RANK[b] - TIER_RANK[a])[0] ?? 'free'
+}

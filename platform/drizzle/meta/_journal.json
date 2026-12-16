@@ -15,6 +15,27 @@
       "when": 1797398273016,
       "tag": "0001_rls_and_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797404600490,
+      "tag": "0002_phase5_school",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797404614360,
+      "tag": "0003_phase5_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797405008045,
+      "tag": "0004_response_clear",
+      "breakpoints": true
     }
   ]
 }

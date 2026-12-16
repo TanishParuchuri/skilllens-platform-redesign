@@ -5,6 +5,7 @@ import { asc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import * as s from '@/db/schema'
 import { requireUser } from '@/server/auth/current'
+import { actorFrom } from '@/server/auth/actor'
 import { resolveBoardRequest } from '@/server/admin/board-requests'
 import { createNode, setNodeStatus, updateNode } from '@/server/curriculum/service'
 import { fail, toResult, type ActionResult } from '@/server/errors'
@@ -14,8 +15,7 @@ import { createBank, createQuestion, saveQuestion, transitionQuestion, updateBan
 import { isLevelKey, type LevelKey } from '@/lib/curriculum-levels'
 
 async function actor(): Promise<Actor> {
-  const u = await requireUser()
-  return { id: u.id, roles: u.roles, memberships: u.memberships.map(m => ({ institutionId: m.institutionId, role: m.role, status: m.status })) }
+  return actorFrom(await requireUser())
 }
 const fields = (fd: FormData) => Object.fromEntries([...fd.entries()].filter(([k]) => !k.startsWith('$')).map(([k, v]) => [k, String(v)]))
 function level(l: string): LevelKey { if (!isLevelKey(l)) throw new Error('Unknown level'); return l }

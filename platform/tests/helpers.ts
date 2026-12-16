@@ -29,7 +29,7 @@ export async function actorFor(userId: string): Promise<Actor> {
     id: userId,
     roles: (await tx.select().from(s.userRoles).where(eq(s.userRoles.userId, userId))).map(r => r.role),
     memberships: (await tx.select().from(s.institutionMemberships).where(eq(s.institutionMemberships.userId, userId)))
-      .map(m => ({ institutionId: m.institutionId, role: m.role, status: m.status })),
+      .map(m => ({ institutionId: m.institutionId, role: m.role, status: m.status, permissions: m.permissions })),
   }))
 }
 

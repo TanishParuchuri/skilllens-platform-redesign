@@ -10,6 +10,8 @@ export const institutionRole = pgEnum('institution_role', [
   'institution_admin', 'department_head', 'teacher', 'student',
 ])
 export const membershipStatus = pgEnum('membership_status', ['invited', 'active', 'removed'])
+export const classKind = pgEnum('class_kind', ['class', 'batch'])
+export const invitationStatus = pgEnum('invitation_status', ['pending', 'accepted', 'revoked', 'expired'])
 
 export const institutions = pgTable('institutions', {
   id: id(),
@@ -44,6 +46,12 @@ export const institutionMemberships = pgTable('institution_memberships', {
   departmentId: uuid('department_id').references(() => departments.id, { onDelete: 'set null' }),
   status: membershipStatus('status').notNull().default('active'),
   invitedBy: uuid('invited_by').references(() => users.id),
+  /** Granular staff permissions. null = the defaults for the role (see src/lib/school-permissions.ts). */
+  permissions: text('permissions').array(),
+  /** Student details held by the institution. */
+  academicYearId: uuid('academic_year_id'),
+  externalId: text('external_id'),
+  deactivatedAt: ts('deactivated_at'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, t => [
@@ -57,6 +65,11 @@ export const classGroups = pgTable('class_groups', {
   institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
   departmentId: uuid('department_id').references(() => departments.id, { onDelete: 'set null' }),
   name: text('name').notNull(),
+  kind: classKind('kind').notNull().default('class'),
+  code: text('code'),
+  description: text('description'),
+  subjectId: uuid('subject_id'),
+  createdBy: uuid('created_by').references(() => users.id),
   academicYearId: uuid('academic_year_id'),
   qualificationId: uuid('qualification_id'),
   academicLevelId: uuid('academic_level_id'),
@@ -101,3 +114,33 @@ export const recruiters = pgTable('recruiters', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
+
+/**
+ * Invitation to join an institution as a student or member of staff. The raw token is only in the
+ * emailed link; the database keeps its SHA-256. Pre-filled student details are applied on acceptance.
+ */
+export const institutionInvitations = pgTable('institution_invitations', {
+  id: id(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),
+  fullName: text('full_name'),
+  role: institutionRole('role').notNull(),
+  departmentId: uuid('department_id').references(() => departments.id, { onDelete: 'set null' }),
+  classIds: uuid('class_ids').array().notNull().default(sql`'{}'::uuid[]`),
+  academicYearId: uuid('academic_year_id'),
+  externalId: text('external_id'),
+  permissions: text('permissions').array(),
+  tokenHash: text('token_hash').notNull(),
+  status: invitationStatus('status').notNull().default('pending'),
+  invitedBy: uuid('invited_by').references(() => users.id),
+  expiresAt: ts('expires_at').notNull(),
+  acceptedAt: ts('accepted_at'),
+  acceptedUserId: uuid('accepted_user_id').references(() => users.id, { onDelete: 'set null' }),
+  lastSentAt: ts('last_sent_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, t => [
+  uniqueIndex('invitations_token_uq').on(t.tokenHash),
+  index('invitations_inst_idx').on(t.institutionId, t.status),
+  index('invitations_email_idx').on(sql`lower(${t.email})`),
+])

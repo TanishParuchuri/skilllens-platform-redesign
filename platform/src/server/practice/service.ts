@@ -6,11 +6,13 @@ import { fail } from '@/server/errors'
 import { getEntitlements, tiersUpTo } from '@/server/billing/entitlements'
 import { QUESTION_TYPES, markResponse, studentView, type AnswerDefinition, type QuestionType } from '@/lib/question-types'
 import { awardXp, checkAchievements, localDate, recordActivity, updateTopicMastery } from './gamification'
+import { resultsReleased } from '@/server/school/student-assessments'
+import { sha256 } from '@/server/security/crypto'
 
 export type Student = { id: string; memberships: { institutionId: string; role: string; status: string }[] }
 
 /** A student sees global content plus content of the institution they study at (if any). */
-function studentContext(st: Student): DbContext {
+export function studentContext(st: Student): DbContext {
   const m = st.memberships.find(x => x.status === 'active' && x.role === 'student')
   return { userId: st.id, institutionId: m?.institutionId ?? null, institutionRole: m ? 'student' : null }
 }
@@ -161,6 +163,14 @@ function reveal(v: typeof s.questionVersions.$inferSelect, options: (typeof s.an
   }
 }
 
+/** For institution assessments: the assessment, its assignment, and whether results are released. */
+async function assessmentFor(tx: Tx, a: typeof s.assessmentAttempts.$inferSelect) {
+  if (!a.assessmentId) return null
+  const [x] = await tx.select().from(s.assessments).where(eq(s.assessments.id, a.assessmentId))
+  const [asg] = a.assignmentId ? await tx.select().from(s.assessmentAssignments).where(eq(s.assessmentAssignments.id, a.assignmentId)) : [null]
+  return { assessment: x, assignment: asg ?? null, released: resultsReleased(x, asg ?? null, a.status !== 'in_progress') }
+}
+
 export async function getAttempt(st: Student, attemptId: string) {
   return withContext(studentContext(st), async tx => {
     let a = await loadAttempt(tx, st, attemptId)
@@ -172,13 +182,21 @@ export async function getAttempt(st: Student, attemptId: string) {
     const responses = await tx.select().from(s.studentResponses).where(eq(s.studentResponses.attemptId, a.id))
     const bookmarks = await tx.select().from(s.studentBookmarks).where(and(eq(s.studentBookmarks.userId, st.id), inArray(s.studentBookmarks.questionId, items.map(i => i.q.id))))
     const closed = a.status !== 'in_progress'
+    const asm = await assessmentFor(tx, a)
+    // Assessments reveal results only when their release rule allows; practice as before.
+    const revealAll = asm ? asm.released : closed
     const questions = await Promise.all(items.map(async ({ aq, q }) => {
       const { v, options, def } = await definitionFor(tx, aq.versionId, q.type as QuestionType)
       const r = responses.find(x => x.questionId === q.id)
-      const showSolution = closed || (a.mode === 'practice' && Boolean(r))
+      const showSolution = revealAll || (a.mode === 'practice' && Boolean(r))
+      const view = studentView(def)
+      if (asm?.assessment.shuffleOptions && view.format !== 'match_following') {
+        // Stable per student and question, so the order doesn't jump between visits.
+        view.options = [...view.options].sort((x, y) => sha256(a.id + x.id).localeCompare(sha256(a.id + y.id)))
+      }
       return {
         questionId: q.id, publicId: q.publicId, difficulty: q.difficulty, marks: Number(aq.maxScore), estimatedSeconds: q.estimatedSeconds,
-        hints: v.hints, view: studentView(def),
+        hints: asm ? [] : v.hints, view, flagged: aq.flagged,
         response: r ? {
           value: r.response,
           ...(showSolution ? { isCorrect: r.isCorrect, score: r.score === null ? null : Number(r.score), markingStatus: r.markingStatus, feedback: r.feedback } : { saved: true }),
@@ -189,7 +207,15 @@ export async function getAttempt(st: Student, attemptId: string) {
       }
     }))
     return {
-      attempt: { id: a.id, mode: a.mode, status: a.status, startedAt: a.startedAt, deadline: dl, score: a.score === null ? null : Number(a.score), maxScore: Number(a.maxScore ?? 0), filters: a.filters },
+      attempt: {
+        id: a.id, mode: a.mode, status: a.status, startedAt: a.startedAt, deadline: dl,
+        score: a.score === null || (asm && !asm.released) ? null : Number(a.score), maxScore: Number(a.maxScore ?? 0), filters: a.filters,
+        feedback: asm?.released ? a.feedback : null,
+      },
+      assessment: asm ? {
+        id: asm.assessment.id, title: asm.assessment.title, instructions: asm.assessment.instructions, resultVisibility: asm.assessment.resultVisibility,
+        released: asm.released, dueAt: asm.assignment?.dueAt ?? null, negativeMark: Number((asm.assessment.markingConfig as { negativeMark?: number }).negativeMark ?? 0),
+      } : null,
       questions,
     }
   })
@@ -214,7 +240,7 @@ function isBlank(r: z.output<typeof responseSchema>) {
 
 export async function submitAnswer(st: Student, attemptId: string, questionId: string, rawResponse: unknown, timeSpentMs?: number) {
   const response = validated(responseSchema, rawResponse)
-  if (isBlank(response)) fail('VALIDATION', 'Answer the question before submitting.')
+  const blank = isBlank(response)
   const tz = await userTimeZone(st.id)
   return withContext(studentContext(st), async tx => {
     const a = await loadAttempt(tx, st, attemptId)
@@ -228,12 +254,23 @@ export async function submitAnswer(st: Student, attemptId: string, questionId: s
       .innerJoin(s.questions, eq(s.questions.id, s.attemptQuestions.questionId))
       .where(and(eq(s.attemptQuestions.attemptId, a.id), eq(s.attemptQuestions.questionId, questionId))).limit(1)
     if (!item) fail('NOT_FOUND', 'That question is not part of this session.')
+    if (blank && a.mode === 'practice') fail('VALIDATION', 'Answer the question before submitting.')
     const [existing] = await tx.select().from(s.studentResponses).where(and(eq(s.studentResponses.attemptId, a.id), eq(s.studentResponses.questionId, questionId))).limit(1)
     if (existing && a.mode === 'practice') fail('INVALID_STATE', 'You have already answered this question.')
+    if (blank) {
+      // In tests, clearing an answer removes it (an unanswered question scores 0, never negative).
+      if (existing) await tx.delete(s.studentResponses).where(eq(s.studentResponses.id, existing.id))
+      return { saved: true as const, cleared: true as const }
+    }
+    let negativeMark = 0
+    if (a.assessmentId) {
+      const [x] = await tx.select({ cfg: s.assessments.markingConfig }).from(s.assessments).where(eq(s.assessments.id, a.assessmentId))
+      negativeMark = Number((x?.cfg as { negativeMark?: number } | undefined)?.negativeMark ?? 0)
+    }
 
     const { v, options, def } = await definitionFor(tx, item!.aq.versionId, item!.q.type as QuestionType)
     const max = Number(item!.aq.maxScore)
-    const result = markResponse(def, max, response)
+    const result = markResponse(def, max, response, { negativeMark: negativeMark ? -Math.abs(negativeMark) : 0 })
     const row = {
       attemptId: a.id, userId: st.id, institutionId: a.institutionId, questionId, versionId: v.id, response,
       isCorrect: result.isCorrect, score: result.score === null ? null : String(result.score), maxScore: String(max),

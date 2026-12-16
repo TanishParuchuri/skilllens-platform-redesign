@@ -5,7 +5,7 @@ import * as s from '@/db/schema'
 import { audit } from '@/server/audit'
 import { fail } from '@/server/errors'
 import { publicId } from '@/server/security/crypto'
-import { can, contentContext, institutionRole, type Actor } from '@/server/permissions'
+import { can, contentContext, hasSchoolPermission, institutionRole, requireSchoolPermission, type Actor } from '@/server/permissions'
 import { QUESTION_TYPES, validateAnswerDefinition, type AnswerDefinition, type QuestionType } from '@/lib/question-types'
 
 type Status = (typeof s.contentStatus.enumValues)[number]
@@ -38,9 +38,7 @@ export async function createBank(actor: Actor, input: z.input<typeof bankSchema>
   const d = validated(bankSchema, input)
   const institutionId = d.institutionId ?? null
   const ctx = contentContext(actor, institutionId, 'write')
-  if (institutionId && institutionRole(actor, institutionId) === 'teacher') {
-    fail('FORBIDDEN', 'Ask a department head or institution admin to create a new bank.')
-  }
+  if (institutionId) requireSchoolPermission(actor, institutionId, 'create_question_banks')
   return withContext(ctx, async tx => {
     try {
       const [bank] = await tx.insert(s.questionBanks).values({
@@ -246,6 +244,7 @@ export async function createQuestion(actor: Actor, input: CreateQuestionInput, t
   if (problems.length) fail('VALIDATION', problems[0], { content: problems })
   const bank = await getBank(actor, d.bankId)
   if (bank.status === 'archived') fail('INVALID_STATE', 'This bank is archived.')
+  if (bank.institutionId) requireSchoolPermission(actor, bank.institutionId, 'author_questions')
   const run = async (tx: Tx) => {
     const cls = await checkClassification(tx, d.classification)
     const searchText = normaliseText(d.content.title, d.content.body, d.content.stimulus, ...d.content.options.map(o => o.content))
@@ -286,6 +285,7 @@ export async function saveQuestion(actor: Actor, questionId: string, input: { cl
   const content = validated(contentSchema, input.content)
   const { q, ctx } = await loadQuestionForWrite(actor, questionId)
   if (q.status === 'archived') fail('INVALID_STATE', 'Restore this question before editing it.')
+  if (q.institutionId) requireSchoolPermission(actor, q.institutionId, 'author_questions')
   const problems = validateAnswerDefinition(definitionOf(q.type as QuestionType, content))
   if (problems.length) fail('VALIDATION', problems[0], { content: problems })
   return withContext(ctx, async tx => {
@@ -325,8 +325,8 @@ function mayTransition(actor: Actor, q: typeof s.questions.$inferSelect, to: Sta
   }
   const role = institutionRole(actor, q.institutionId)
   if (!role || role === 'student') return false
-  if (to === 'approved' || to === 'published') return role === 'institution_admin' || role === 'department_head'
-  return true
+  if (to === 'approved' || to === 'published') return hasSchoolPermission(actor, q.institutionId, 'publish_questions')
+  return hasSchoolPermission(actor, q.institutionId, 'author_questions')
 }
 
 /** Workflow steps this actor may take next (for showing buttons; the server re-checks on use). */

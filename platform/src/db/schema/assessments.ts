@@ -22,6 +22,9 @@ export const assessments = pgTable('assessments', {
   qualificationId: uuid('qualification_id').references(() => qualifications.id, { onDelete: 'set null' }),
   subjectId: uuid('subject_id').references(() => subjects.id, { onDelete: 'set null' }),
   paperId: uuid('paper_id').references(() => papers.id, { onDelete: 'set null' }),
+  academicLevelId: uuid('academic_level_id'),
+  courseLevelId: uuid('course_level_id'),
+  topicIds: uuid('topic_ids').array().notNull().default(sql`'{}'::uuid[]`),
   durationMinutes: integer('duration_minutes'),
   shuffleQuestions: boolean('shuffle_questions').notNull().default(false),
   shuffleOptions: boolean('shuffle_options').notNull().default(false),
@@ -30,6 +33,8 @@ export const assessments = pgTable('assessments', {
   /** Marking rules for this assessment, e.g. negative marking. Defaults to the paper's config. */
   markingConfig: jsonb('marking_config').$type<Record<string, unknown>>().notNull().default({}),
   status: assessmentStatus('status').notNull().default('draft'),
+  /** For result_visibility = manual: when the teacher released results. */
+  resultsReleasedAt: ts('results_released_at'),
   createdBy: uuid('created_by').notNull().references(() => users.id),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -79,6 +84,10 @@ export const assessmentAttempts = pgTable('assessment_attempts', {
   submittedAt: ts('submitted_at'),
   score: numeric('score', { precision: 8, scale: 2 }),
   maxScore: numeric('max_score', { precision: 8, scale: 2 }),
+  attemptNo: integer('attempt_no').notNull().default(1),
+  feedback: text('feedback'),
+  gradedBy: uuid('graded_by').references(() => users.id),
+  gradedAt: ts('graded_at'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, t => [index('attempts_user_idx').on(t.userId, t.startedAt), index('attempts_inst_idx').on(t.institutionId)])
@@ -92,6 +101,8 @@ export const attemptQuestions = pgTable('attempt_questions', {
   institutionId: uuid('institution_id').references(() => institutions.id, { onDelete: 'cascade' }),
   sortOrder: integer('sort_order').notNull(),
   maxScore: numeric('max_score', { precision: 6, scale: 2 }).notNull(),
+  /** "Mark for review" in the exam interface. */
+  flagged: boolean('flagged').notNull().default(false),
 }, t => [primaryKey({ columns: [t.attemptId, t.questionId] })])
 
 export const markingStatus = pgEnum('marking_status', ['auto_marked', 'pending_manual', 'teacher_marked', 'ai_suggested'])

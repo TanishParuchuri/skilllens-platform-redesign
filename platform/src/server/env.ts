@@ -12,6 +12,13 @@ const schema = z.object({
   EMAIL_FROM: z.string().default('SkillLens <no-reply@skilllens.local>'),
   SMTP_URL: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
+  STORAGE_PROVIDER: z.enum(['none', 'local', 's3']).default('none'),
+  LOCAL_STORAGE_DIR: z.string().default('./storage'),
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().default('auto'),
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
 })
 
 const parsed = schema.safeParse(process.env)
@@ -32,6 +39,7 @@ if (env.NODE_ENV === 'production' && !building) {
 }
 if (env.EMAIL_PROVIDER === 'smtp' && !env.SMTP_URL) throw new Error('SMTP_URL is required when EMAIL_PROVIDER=smtp')
 if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is required when EMAIL_PROVIDER=resend')
+if (env.STORAGE_PROVIDER === 's3' && (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) throw new Error('S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required when STORAGE_PROVIDER=s3')
 if (env.CAPTCHA_PROVIDER === 'turnstile' && !env.TURNSTILE_SECRET_KEY) throw new Error('TURNSTILE_SECRET_KEY is required')
 
 export { env }

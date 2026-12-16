@@ -176,12 +176,17 @@ export const mediaAssets = pgTable('media_assets', {
   createdAt: createdAt(),
 }, t => [uniqueIndex('media_assets_key_uq').on(t.storageKey), index('media_assets_inst_idx').on(t.institutionId)])
 
+export const collectionVisibility = pgEnum('collection_visibility', ['private', 'institution'])
+
 export const questionCollections = pgTable('question_collections', {
   id: id(),
   institutionId: uuid('institution_id').references(() => institutions.id, { onDelete: 'cascade' }),
   ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   description: text('description'),
+  /** private = only the owner; institution = shared with the institution's authorised staff. */
+  visibility: collectionVisibility('visibility').notNull().default('private'),
+  subjectId: uuid('subject_id').references(() => subjects.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
